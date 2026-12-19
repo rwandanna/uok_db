@@ -1,354 +1,1042 @@
-# Advanced Database Design & Management: 2-Hour Exam Study Brief
+# Database Systems CAT 2026 — Complete Answers
+
+**Source:** `CAT_DB_2026.pdf`  
+**Coverage:** Section A, Question 1 (A–F), and all questions in Section B (Questions 2–5).  
+**Note:** Section B instructs students to answer any two questions. This document answers all three Section B questions for revision and reference.
 
-Built from Dr. Rwigema's lecture slides (Chapters 1 to 6, plus the Systems Analysis & Design section). Read it top to bottom with a timer. Each block ends with a **Can you answer this?** check, so you practise recalling instead of just re-reading.
+---
 
-**How the exam is likely to work:** the final is 50% of your grade, and this material typically produces three kinds of questions: (1) define, list or compare, (2) draw or label a diagram, (3) take a messy table and normalize it step by step. Normalization (Block 5) is the highest-value skill. Protect that time.
+# SECTION A — COMPULSORY QUESTION
+
+## QUESTION ONE: School Library Database
 
-## Your 2-hour plan
+### A. Create a database named `School_Library`
 
-| Time | Block | Focus |
-| --- | --- | --- |
-| 0:00 to 0:15 | 1 | Database basics and file-based systems |
-| 0:15 to 0:35 | 2 | DBMS: components, pros/cons, views, roles |
-| 0:35 to 0:55 | 3 | Architecture, dependencies, SQL languages |
-| 0:55 to 1:15 | 4 | Data modeling and keys |
-| 1:15 to 1:40 | 5 | Normalization (most important) |
-| 1:40 to 1:50 | 6 | Systems analysis and design (SDLC) |
-| 1:50 to 2:00 | 7 | Mock exam and last-minute checklist |
+```sql
+CREATE DATABASE School_Library;
+```
 
-Tip: in each block, spend the first two-thirds reading and the last third covering the page and answering the check questions out loud.
+Select the database before creating its tables:
 
-## Block 1 (0:00 to 0:15): Database basics and file-based systems
+```sql
+USE School_Library;
+```
+
+### B. Create the `Books` table
+
+The table contains a unique book identifier and its category. `Book_ID` is the primary key because each book must have a unique identifier.
+
+```sql
+CREATE TABLE Books (
+    Book_ID INT PRIMARY KEY,
+    Category VARCHAR(50) NOT NULL
+);
+```
+
+### C. Insert the five book records
 
-### What a database is
+```sql
+INSERT INTO Books (Book_ID, Category)
+VALUES
+    (101, 'Science'),
+    (102, 'Mathematics'),
+    (103, 'Literature'),
+    (104, 'Science'),
+    (105, 'History');
+```
 
-A **database** is a collection of related data organized so it can be easily accessed, managed and updated. **Data** is raw facts (a name, a district). **Information** is data organized so humans can understand it. A **database system** is the whole environment: data, DBMS software, hardware, users.
+To verify the inserted records:
 
-### Why use a database (memorize these seven)
+```sql
+SELECT * FROM Books;
+```
 
-Reduce redundancy, avoid inconsistency, share data, enforce standards, apply security restrictions, maintain integrity, provide data independence.
+**Expected result:**
 
-**Integrity** means the data is trustworthy and accurate, protected from unauthorized modification.
+| Book_ID | Category |
+|---:|---|
+| 101 | Science |
+| 102 | Mathematics |
+| 103 | Literature |
+| 104 | Science |
+| 105 | History |
 
-### The quality of a good database
+### D. Create the `Loans` table
 
-Organization of data, efficient retrieval, reliable storage, consistency, sharing, structure.
+`Loan_ID` is the primary key because each borrowing event has a unique identifier. `Book_ID` is a foreign key referencing `Books(Book_ID)`. This relationship allows one book to appear in multiple loan records over time.
 
-### File-based systems
+```sql
+CREATE TABLE Loans (
+    Loan_ID INT PRIMARY KEY,
+    Book_ID INT NOT NULL,
+    Borrower_Name VARCHAR(100) NOT NULL,
+    Borrow_Date DATE NOT NULL,
+    CONSTRAINT fk_loans_books
+        FOREIGN KEY (Book_ID)
+        REFERENCES Books(Book_ID)
+);
+```
 
-A **file-based system** is a collection of application programs where **each program defines and manages its own data**. Example from the slides: HR, Accounts and Production departments each keep separate data pools with no link between them.
+### E. Insert the two loan records and display each borrower's name, book category, and borrowing date
 
-**Advantages (few, and a favourite trick question):** no external storage needed, no highly technical person needed, high processing speed compared with a DBMS, low cost.
+Insert the supplied records:
 
-**Disadvantages (learn each with a one-line definition):**
+```sql
+INSERT INTO Loans (Loan_ID, Book_ID, Borrower_Name, Borrow_Date)
+VALUES
+    (1, 101, 'Mugisha Ivan', '2026-12-01'),
+    (2, 103, 'Kagabo AEric', '2026-12-02');
+```
 
-| Problem | Meaning |
-| --- | --- |
-| Data redundancy | Multiple copies of the same data; wastes storage and means every copy must be updated |
-| Data inconsistency | Different files hold different values for the same thing. **Redundancy leads to inconsistency** |
-| Data isolation / separation | Data sits in separate files, so it is hard to access or update across them |
-| Data atomicity | A record is either entered as a whole or not at all (file systems cannot guarantee this) |
-| Data dependence | File structure is coupled to the application program that created it |
-| Program maintenance | Changing a field's size or type forces you to modify the program |
-| Poor data sharing | Each program uses private files; no sharing among network users |
-| Poor security | Anyone can change or delete data (the slides call this the most complicated problem) |
-| Incompatible file formats | Structure depends on the programming language used |
-| Inflexibility | Hard to organize and query data; more and more application programs |
+Join `Loans` to `Books` using their common `Book_ID`:
 
-**Solution:** a DBMS, which gives sharing, consistency, integrity, security, higher productivity, better backup and recovery, and data independence.
+```sql
+SELECT
+    Loans.Loan_ID,
+    Loans.Borrower_Name,
+    Books.Category,
+    Loans.Borrow_Date
+FROM Loans
+INNER JOIN Books
+    ON Loans.Book_ID = Books.Book_ID;
+```
 
-**Can you answer this?** (a) Explain why redundancy causes inconsistency. (b) Why is changing a file's structure harder in a file system than in a DBMS? (c) Name three advantages and five disadvantages of file-based systems.
+**Expected result:**
 
-## Block 2 (0:15 to 0:35): The DBMS
+| Loan_ID | Borrower_Name | Category | Borrow_Date |
+|---:|---|---|---|
+| 1 | Mugisha Ivan | Science | 2026-12-01 |
+| 2 | Kagabo AEric | Literature | 2026-12-02 |
 
-### Definition
+### F. Display the borrowing details for book 101
 
-A **DBMS** is software that allows creation, definition and manipulation of a database. It also provides protection and security and keeps data consistent with multiple users. Examples: MySQL, Oracle, Microsoft Access, SQL Server, FileMaker.
+The query must show the book ID, category, loan ID, borrower's name, and borrowing date. It joins the two tables and filters the result to `Book_ID = 101`.
 
-### Five components of a DBMS
+```sql
+SELECT
+    Books.Book_ID,
+    Books.Category,
+    Loans.Loan_ID,
+    Loans.Borrower_Name,
+    Loans.Borrow_Date
+FROM Books
+INNER JOIN Loans
+    ON Books.Book_ID = Loans.Book_ID
+WHERE Books.Book_ID = 101;
+```
 
-1. **Hardware:** PCs up to networks of computers, plus storage and I/O devices.
-2. **Software:** the DBMS plus operating system, network software and application programs.
-3. **Data:** numeric and non-numeric (characters, dates, logical values).
-4. **Users (people):** application programmers, database administrator, end users.
-5. **Procedures:** instructions and rules for designing and using the database, e.g. installing the DBMS, logging on, making backups, generating reports. The **database access language** is how users enter, change and retrieve data.
+**Expected result:**
 
-### Advantages and disadvantages
+| Book_ID | Category | Loan_ID | Borrower_Name | Borrow_Date |
+|---:|---|---:|---|---|
+| 101 | Science | 1 | Mugisha Ivan | 2026-12-01 |
 
-**Advantages:** minimal duplication, easy retrieval, concurrency (many users at once), security control, integrity, backup and recovery, data independence, automatic query optimization, reduced development and maintenance time, report writers.
+---
 
-**Disadvantages:** complexity, size, cost of the DBMS, extra hardware cost, cost of conversion, staff training cost, need to appoint technical staff, database damage, higher impact of a failure (everything is in one place).
+# SECTION B — QUESTION TWO
 
-### The database approach
+## A. Define a relational database and explain how it organizes data
 
-The database is a **shared collection of logically related data**, integrated with minimum duplication. It is no longer owned by one department; it is a **shared corporate resource**. It stores the operational data **and a description of that data** (metadata).
+A **relational database** is a type of database that stores data in structured tables consisting of rows and columns. Each table represents a particular entity, such as customers, products, or orders.
 
-**Building blocks:** a **column** is a field (e.g. student name), a **row** is a record (data across columns), a **table** is a logical group of columns.
+- **Rows (records):** Each row represents one individual instance of an entity. For example, one row in a Customers table represents one customer.
+- **Columns (fields/attributes):** Each column stores a specific property of the entity, such as customer name, email address, or phone number.
+- **Primary keys:** A primary key uniquely identifies each record in a table.
+- **Foreign keys:** A foreign key is a field in one table that references a primary key in another table. It establishes a relationship between the tables.
+- **Relationships:** Tables can be related through one-to-one, one-to-many, or many-to-many relationships.
 
-### Characteristics of a database
+For example, an online shop may have Customers, Products, and Orders tables. The Orders table can contain a `Customer_ID` foreign key that links each order to the customer who placed it. This allows the system to retrieve customer information together with order details without unnecessarily repeating customer data.
 
-Organized/related, shared, persistent, valid (correct), secure, consistent, non-redundant, independent (changes at one level do not affect others), easily accessible, recoverable, flexible to change.
+Relational databases organize information systematically, reduce duplication, support data integrity, and make it possible to retrieve related information using SQL.
 
-### Database views
+## B. What does CRUD stand for? Name the SQL statement used for each operation and give a real-world example
 
-A **view** is a searchable object defined by a query. It stores **no data** (it is a "virtual table"), can combine data from several tables using joins, and can show just a subset.
+CRUD represents the four basic operations performed on database records: **Create, Read, Update, and Delete**.
 
-|  | Points |
-| --- | --- |
-| Characteristics | Built from one or more source tables; defined with a SELECT statement; generally read-only; needs no extra storage |
-| Benefits | **Security** (hide confidential columns), **simplicity** (a flattened view avoids complex joins), **space** (data stored once) |
-| Disadvantages | **Performance** (the defining query reruns each time the view is used); **modifications** (not all views allow INSERT/UPDATE/DELETE, and complex multi-table views are generally read-only) |
+### 1. Create — `INSERT`
 
-### Roles in the database environment
+The Create operation adds new records to a database table.
 
-- **Data Administrator (DA):** long-range planning, policies, standards and data models; consults managers on data requirements and access rules.
-- **Database Administrator (DBA):** keeps the database available, monitors performance, controls privileges and permissions, backup and recovery, security, plans for expansion.
-- **Database Designer** (logical and physical): decides what data is stored and the structures that represent it; advises developers on DBMS specifications.
-- **Application Programmer:** writes and tests application programs (using 4GLs), packages new applications, restarts failed jobs.
-- **End users:** **naive** (no technical knowledge, use simple interfaces) and **sophisticated** (know the database structure and DBMS facilities).
+**Example:** An online shop registers a new product.
 
-**Database design rules (8 steps):** determine the purpose, find and organize the information, divide it into tables, turn items into columns, specify primary keys, set up table relationships, refine the design, apply normalization rules.
+```sql
+INSERT INTO Products (Product_ID, Product_Name, Price, Quantity)
+VALUES (1, 'Laptop', 850000, 10);
+```
 
-**Can you answer this?** (a) List the five components of a DBMS. (b) Compare a DA and a DBA. (c) Why is a view called a virtual table, and give two benefits and two limits.
+### 2. Read — `SELECT`
 
-## Block 3 (0:35 to 0:55): Architecture, dependencies and SQL languages
+The Read operation retrieves or displays existing records from a database.
 
-### Client/server architectures
+**Example:** A shop employee views all available products.
 
-**DBMS architecture** is the way data is viewed by users.
+```sql
+SELECT * FROM Products;
+```
 
-- **Two-tier:** clients talk directly to the database server. The **front-end** has forms, report writers and GUI tools; the **back-end** manages access structures, query evaluation and optimization, concurrency control and recovery. They connect through SQL or an application program interface.
-- **Three-tier:** thin client (user interface only) then **application/web server** (business logic and web connectivity) then **database server** (the DBMS). The middle layer passes partially processed data between client and database. Most common for web applications. **Advantages:** easy to modify without affecting other modules, fast communication, good performance.
+To retrieve only products that are in stock:
 
-### ANSI-SPARC three-level architecture
+```sql
+SELECT Product_Name, Price, Quantity
+FROM Products
+WHERE Quantity > 0;
+```
 
-**Why three levels?** Users get independent customized views, physical storage details are hidden, and the DBA can change storage or the global structure without breaking users' views. This is the basis of **data independence**.
+### 3. Update — `UPDATE`
 
-| Level | Also called | What it shows |
-| --- | --- | --- |
-| **External** | View level | Each user's customized view; hides the rest of the database; gives security by showing only needed data; allows many users at once |
-| **Conceptual** | Logical/community level | The whole logical structure: what data, and relationships. Ignores physical implementation. A buffer between external and internal. Only the DBA modifies it |
-| **Internal** | Physical level | How data is actually stored and organized for access. The most technical level |
+The Update operation modifies existing records in a database.
 
-Slide example: the Finance Department sees only ID, Name, Age, Salary and the Switchboard sees FirstName, LastName, Job\_title, Number (external). Both map onto one employee table with Id, Fname, Sname, DOB, J\_title, Empl\_date, Scale, Tel\_no (conceptual). That table is physically an array of structs, with indexes (internal).
+**Example:** A shop employee changes the price of a laptop.
 
-### Functional dependencies (needed for normalization)
+```sql
+UPDATE Products
+SET Price = 900000
+WHERE Product_ID = 1;
+```
 
-A **functional dependency (FD)** X → Y means X uniquely determines Y. X is the **determinant**, Y is the **dependent**. Examples: ISBN → Title; StdID → StdName, SchoolName, Address.
+### 4. Delete — `DELETE`
 
-| Type | Rule | Example |
-| --- | --- | --- |
-| **Trivial** | Y is a subset of X | {A, B} → B |
-| **Non-trivial** | Y is not a subset of X | StdID → StdName |
-| **Full** | Y depends on all of X; removing any attribute breaks it | {SSN, PNUMBER} → HOURS |
-| **Partial** | Y depends on only part of a composite key | {SSN, PNUMBER} → ENAME, because SSN → ENAME alone |
-| **Transitive** | X → Y and Y → Z (but Y does not → X), so X → Z indirectly | SSN → DNUMBER → DMGRSSN |
-| **Multivalued** | One or more rows imply the presence of other rows in the same table |  |
+The Delete operation removes existing records from a database.
 
-**Memory hook:** partial = part of the key (breaks 2NF). Transitive = through a non-key attribute (breaks 3NF).
+**Example:** A shop removes a discontinued product.
 
-### Database languages (SQL families)
+```sql
+DELETE FROM Products
+WHERE Product_ID = 1;
+```
 
-| Language | Purpose | Commands |
-| --- | --- | --- |
-| **DDL** (Definition) | Create, modify, remove objects (tables, indexes, users) | CREATE, ALTER, DROP |
-| **DML** (Manipulation) | Select, insert, delete, update data | SELECT, INSERT, UPDATE, DELETE |
-| **DCL** (Control) | Authorization and access | GRANT, REVOKE, DENY |
-| **TCL** (Transaction control) | Manage changes made by DML | COMMIT, ROLLBACK, SAVEPOINT, SET TRANSACTION |
+**Summary:**
 
-- `GRANT SELECT ON HR.employees TO Joe` adds a permission. The `GRANT OPTION FOR` clause lets the user pass it on.
-- `REVOKE SELECT ON HR.employees FROM Joe` removes it. `CASCADE` also revokes it from anyone Joe granted it to.
-- `DENY DELETE ON HR.employees TO Matthew` explicitly blocks a permission, even one inherited through a role.
-- **COMMIT** saves permanently (cannot be undone). **ROLLBACK** undoes uncommitted changes. **SAVEPOINT** marks a point you can roll back to. **SET TRANSACTION** names a transaction.
+| CRUD operation | SQL statement | Purpose |
+|---|---|---|
+| Create | `INSERT` | Add a new record |
+| Read | `SELECT` | Retrieve existing records |
+| Update | `UPDATE` | Modify an existing record |
+| Delete | `DELETE` | Remove a record |
 
-**Can you answer this?** (a) Draw the three levels and say who sees each. (b) Give an example of a partial and a transitive dependency. (c) Which language does GRANT belong to, and how does DENY differ from REVOKE?
+**Important:** An `UPDATE` or `DELETE` statement should normally include a suitable `WHERE` clause. Without it, the statement may affect every record in the table.
 
-## Block 4 (0:55 to 1:15): Data modeling and keys
+## C. Explain the difference between SQL and an RDBMS. Give two examples of an RDBMS
 
-A **data model** is the logical structure of a database: entities, attributes, relationships and constraints (NOT NULL, UNIQUE, PRIMARY KEY, FOREIGN KEY).
+**SQL (Structured Query Language)** is a standard language used to communicate with relational databases. It allows users to create database structures, insert records, retrieve information, update data, delete records, and manage permissions.
 
-### Categories of data models
+An **RDBMS (Relational Database Management System)** is software that creates, stores, manages, and controls relational databases. It executes SQL statements and provides services such as access control, transaction management, backup, recovery, and enforcement of data integrity rules.
 
-| Model | Key idea | Notes |
-| --- | --- | --- |
-| **Hierarchical** | Tree: one parent per child, many children per parent | Easy to understand and fast, but only one parent, many-to-many unsupported, deleting a parent deletes its children, pointers waste space. Used by IBM IMS in the 60s and 70s |
-| **Network** | Graph: a record can have **more than one parent** | Same as hierarchical but graph-shaped |
-| **Relational** | Data and relationships stored in related tables (rows = tuples/records, columns = attributes) | The dominant model |
-| **Object-oriented** | Information stored as objects, as in OO programming | Not widely developed; an approach rather than a technology |
-| **Entity-relationship** | The conceptual view: real-world entities and associations | Good for design at view level |
+### Differences
 
-### ER model concepts
+| SQL | RDBMS |
+|---|---|
+| It is a database query language. | It is database management software. |
+| It is used to issue commands and retrieve or manipulate data. | It stores, organizes, manages, and protects data. |
+| It defines statements such as `SELECT`, `INSERT`, `UPDATE`, and `DELETE`. | It interprets and executes SQL statements. |
+| It is not itself a database management application. | It provides the environment in which relational databases operate. |
 
-- **Entity:** an identifiable real-world object (student, course). An **entity set** is entities of the same type.
-- **Attribute types:** **simple** (atomic, e.g. phone number), **composite** (made of parts, e.g. name = first + middle + last), **single-valued** (e.g. SSN), **multi-valued** (e.g. several phone numbers), **derived** (calculated, not stored, e.g. age from date of birth).
-- **Cardinality:** one-to-one, one-to-many, many-to-one, many-to-many.
+**Examples of RDBMS:**
 
-### ER diagram symbols (Chen)
+1. **MySQL** — An open-source relational database management system commonly used in web applications.
+2. **PostgreSQL** — An open-source object-relational database management system known for its standards compliance and advanced features.
 
-Rectangle = entity. Ellipse = attribute. **Double ellipse = multi-valued.** **Dashed ellipse = derived.** Composite attributes branch like a tree. The primary key is **underlined**. The slides also show **crow's foot** notation for cardinality.
+Other examples include MariaDB, Oracle Database, and Microsoft SQL Server.
 
-### Three levels of data model (very examinable)
+---
 
-| Feature | Conceptual | Logical | Physical |
-| --- | --- | --- | --- |
-| Entity names | Yes | Yes |  |
-| Relationships | Yes | Yes |  |
-| Attributes |  | Yes |  |
-| Primary keys |  | Yes | Yes |
-| Foreign keys |  | Yes | Yes |
-| Table names |  |  | Yes |
-| Column names and data types |  |  | Yes |
+# SECTION B — QUESTION THREE
 
-- **Conceptual:** highest-level entities and relationships only. No attributes, no keys.
-- **Logical:** all attributes, primary and foreign keys; **normalization happens here**. Steps: specify primary keys, find relationships, find attributes, resolve many-to-many relationships, normalize.
-- **Physical:** how it is built: tables, columns, data types, constraints. **Denormalization may occur** here. Steps: entities become tables, relationships become foreign keys, attributes become columns.
-- Always design in the order conceptual, logical, physical, because complexity increases each step.
+## A. Define database architecture. Explain how the choice of architecture can affect database performance and scalability
 
-### Keys
+**Database architecture** refers to the structure and organization of a database system, including how users, applications, processing logic, and data storage interact.
 
-| Key | Definition |
-| --- | --- |
-| **Key** | Any attribute(s) that uniquely identify each record |
-| **Super key** | Any combination of fields that uniquely identifies a record (a superset of a candidate key) |
-| **Candidate key** | The **minimal** super key: the fewest fields that still identify each record |
-| **Primary key** | The candidate key the designer **chooses**. Cannot be null |
-| **Foreign key** | A primary key of one table appearing in another to create a relationship |
-| **Compound key** | Two or more columns combined to identify a record; individually they are not keys in that table (e.g. STUDENT\_ID + COURSE\_ID in STUDENT\_COURSE) |
-| **Composite key** | Like compound, but each column is itself a key in that table |
-| **Surrogate key** | System-generated identifier with no business meaning, hidden from users |
+The architecture determines where the database is stored, where application processing takes place, and how requests move between the different components.
 
-How to remember: super key ⊇ candidate key ⊇ primary key (one of the candidates).
+The choice of architecture affects performance and scalability in several ways:
 
-### ER to relational mapping
+1. **Processing distribution:** In a single-tier architecture, most operations occur on one system. In a multi-tier architecture, responsibilities can be distributed between the client, application server, and database server. This can reduce the workload on individual components.
+2. **Response time:** A well-designed architecture reduces unnecessary communication and processing. For example, application servers can process requests before sending database queries, improving efficiency.
+3. **Scalability:** Multi-tier and n-tier architectures allow organizations to add application servers or database resources as the number of users and volume of data increase.
+4. **Resource management:** Separating application logic from database storage allows each component to use resources more effectively.
+5. **Maintenance and availability:** Separate components can be updated, monitored, or scaled independently. Redundancy and load balancing can also improve availability.
 
-Entities become tables, attributes become columns, relationships are represented by a common attribute (the foreign key).
+For example, a three-tier online shopping application can place the user interface on the client, business logic on an application server, and data storage on a database server. If user traffic increases, the organization can add application-server instances without redesigning the entire application.
 
-**Can you answer this?** (a) Give three differences between the logical and physical model. (b) Difference between super, candidate and primary key. (c) How do you resolve a many-to-many relationship?
+Therefore, selecting an appropriate database architecture helps an organization achieve better performance, scalability, security, and maintainability.
 
-## Block 5 (1:15 to 1:40): Normalization
+## B. Design the information flow in a three-tier architecture, distinguishing between static and dynamic page requests
 
-**Normalization** is a systematic way of decomposing tables to remove redundancy and the three anomalies. Result: tables without needless duplication. Most databases should reach **3NF or BCNF**.
+A **three-tier architecture** separates an application into three layers:
 
-### The three anomalies (use the student/course table in the slides)
+1. **Presentation tier:** The user interface through which users interact with the application, usually a web browser.
+2. **Application tier:** The web or application server that processes requests and applies business logic.
+3. **Data tier:** The database server that stores and retrieves application data.
 
-| Anomaly | Meaning | Example |
-| --- | --- | --- |
-| **Update** | Duplicated data is changed in some places but not all | Jones moves; must edit every Jones row |
-| **Delete** | Deleting a row loses other facts | Last student leaves a course, and the course information is lost |
-| **Insert** | You cannot add one fact without another being present | Cannot add a course with no students |
+### General three-tier architecture
 
-### Normal forms at a glance
+```text
++-----------------------------+
+|       PRESENTATION TIER     |
+|       Client / Browser      |
+|                             |
+|  Displays pages and accepts |
+|  user input                  |
++--------------+--------------+
+               |
+               | HTTP / HTTPS request
+               v
++-----------------------------+
+|       APPLICATION TIER      |
+|       Web / App Server       |
+|                             |
+|  Routes requests, applies   |
+|  business logic, and builds |
+|  dynamic responses          |
++--------------+--------------+
+               |
+               | SQL query / result
+               v
++-----------------------------+
+|          DATA TIER          |
+|        Database Server      |
+|                             |
+|  Stores and retrieves data  |
++-----------------------------+
+```
 
-| Form | Rule | Fixes |
-| --- | --- | --- |
-| **1NF** | Every column holds a single atomic value; no repeating groups | Multi-valued cells |
-| **2NF** | In 1NF **and** no non-key attribute depends on only **part** of the key | Partial dependencies |
-| **3NF** | In 2NF **and** no **transitive** dependency of non-key attributes | Transitive dependencies |
-| **BCNF** | For every FD X → Y: it is trivial **or X is a super key** | Anomalies left in 3NF |
+### 1. Static page request
 
-**Shortcut:** a table in 1NF with a **single-attribute primary key** is automatically in 2NF.\
-**BCNF phrase to memorize:** every attribute must be "a fact about the key, the whole key, and nothing but the key." (Key = 1NF, whole key = 2NF, nothing but the key = 3NF/BCNF.)
+A static page contains fixed content that does not need to be generated from current database records. Examples include a basic HTML page, CSS file, JavaScript file, or logo image.
 
-### Worked example (the lecturer's Module / Dept / Lecturer / Text table)
+**Information flow:**
 
-Unnormalized: each module has a list of texts in one cell, e.g. M1 has "T1, T2".
+1. The user enters a URL or clicks a link in the browser.
+2. The browser sends an HTTP/HTTPS request for a static resource.
+3. The web server locates the requested file.
+4. The server returns the file to the browser.
+5. The browser renders the page.
+
+```text
++------------------+
+| Client / Browser |
++--------+---------+
+         |
+         | Request static page/file
+         v
++------------------+
+| Web Server       |
+| Finds stored file|
++--------+---------+
+         |
+         | HTML / CSS / JS / image
+         v
++------------------+
+| Client / Browser |
+| Renders content  |
++------------------+
+
+Database: Not normally required
+```
+
+### 2. Dynamic page request
+
+A dynamic page contains information generated or updated according to user input, business rules, or database records. Examples include a customer's order history, product availability, and account information.
+
+**Information flow:**
+
+1. The user requests a dynamic page, such as an order-history page.
+2. The browser sends an HTTP/HTTPS request to the application server.
+3. The application server checks the request and executes the required business logic.
+4. The application server sends an SQL query to the database server.
+5. The database processes the query and returns the requested records.
+6. The application server uses the returned data to generate the response.
+7. The server sends the generated page or data to the browser.
+8. The browser displays the result.
+
+```text
++------------------+
+| Client / Browser |
++--------+---------+
+         |
+         | Dynamic page request
+         v
++--------------------------+
+| Application / Web Server |
+| Applies business logic   |
++------------+-------------+
+             |
+             | SQL query
+             v
++--------------------------+
+| Database Server          |
+| Retrieves requested data|
++------------+-------------+
+             |
+             | Query results
+             v
++--------------------------+
+| Application / Web Server |
+| Generates dynamic page   |
++------------+-------------+
+             |
+             | HTML / JSON response
+             v
++------------------+
+| Client / Browser |
+| Displays result  |
++------------------+
+```
+
+### Difference between static and dynamic requests
+
+| Static request | Dynamic request |
+|---|---|
+| Returns pre-existing content or files. | Generates content based on data or processing. |
+| Does not normally require database access. | Often requires database access. |
+| Usually involves less server-side processing. | Requires application logic and may require database queries. |
+| Example: displaying a logo or an informational HTML page. | Example: displaying a customer's latest orders. |
+
+## C. Design the generic three-tier architecture and discuss whether it is necessary for three-level architecture
+
+The question refers to two related but different concepts:
+
+- **Three-tier architecture** describes how an application is divided into presentation, application, and data tiers.
+- **Three-level (three-schema) architecture** describes how a database is viewed at the external, conceptual, and internal levels of data abstraction.
+
+### 1. Generic three-tier architecture
+
+```text
++------------------------------------+
+|          PRESENTATION TIER         |
+|                                    |
+|  User interface / Client           |
+|  - Displays information            |
+|  - Accepts user input              |
++------------------+-----------------+
+                   |
+                   v
++------------------------------------+
+|          APPLICATION TIER          |
+|                                    |
+|  Application / Business Logic      |
+|  - Validates input                  |
+|  - Applies business rules           |
+|  - Processes requests               |
++------------------+-----------------+
+                   |
+                   v
++------------------------------------+
+|              DATA TIER             |
+|                                    |
+|  Database Management System        |
+|  - Stores records                   |
+|  - Executes queries                 |
+|  - Manages data integrity           |
++------------------------------------+
+```
+
+**Explanation:**
+
+- The presentation tier provides the interface used by people.
+- The application tier processes requests and enforces business rules.
+- The data tier stores and manages persistent information.
+
+### 2. Three-level database architecture
+
+The three-level architecture, also called the ANSI/SPARC three-schema architecture, separates the user's view of data from the logical structure and physical storage of the database.
+
+**A. External level (view level)**
 
-**Step 1, to 1NF:** split so each row has one text. Rows: (M1, D1, L1, T1), (M1, D1, L1, T2), (M2, D1, L1, T1), (M2, D1, L1, T3), (M3, D1, L2, T4), (M4, D2, L3, T1), (M4, D2, L3, T5), (M5, D2, L4, T6). Primary key is **{Module, Text}**.
+This is the highest level. It describes how individual users or groups view the database. Different users can have different views of the same database.
+
+Example: A librarian may view book and loan records, while a student may only view the books available for borrowing.
+
+**B. Conceptual level (logical level)**
+
+This level describes the overall logical structure of the entire database. It defines entities, attributes, relationships, and constraints without describing how the data is physically stored.
 
-Problems still in 1NF: cannot add a module with no texts (insert), changing M1's lecturer means editing two rows (update), deleting M3 also deletes L2 (delete).
-
-**Step 2, to 2NF:** find partial dependencies. {Module} → {Lecturer, Dept}, and Module is only part of the key. Split into:
-
-- **2NFa** (Module, Dept, Lecturer), key Module
-- **2NFb** (Module, Text), key {Module, Text}
-
-This fixes the insert and update problems. The delete problem remains. Remaining problems in 2NFa: cannot add a lecturer who teaches nothing, changing L1's department means editing two rows, deleting M3 deletes L2.
-
-**Step 3, to 3NF:** find transitive dependencies. {Module} → {Lecturer} and {Lecturer} → {Dept}, so Module → Dept is transitive. Split 2NFa into:
-
-- **3NFa** (Lecturer, Dept), key Lecturer
-- **3NFb** (Module, Lecturer), key Module
-
-Now all three anomalies are resolved for this relation. Note the slide's warning: **3NF can still have anomalies**, which is why BCNF exists.
-
-**The general decomposition rule from the slides:** for an FD A → B with A ∩ B empty, let C be all other attributes. Split R into R1 = (C ∪ A) and R2 = (A ∪ B). The original is recovered by a **natural join** of R1 and R2.
-
-### BCNF worked example (Author / Nationality / Book title / Genre / Pages)
-
-FDs: Author → Nationality; Book title → Genre, Number of pages. The only key is {Author, Book title}. Both FDs have a left side that is **not a super key**, so the table violates BCNF.
-
-Decompose in two steps, repeating until every table passes:
-
-1. Find a non-trivial FD X → Y where X is not a super key. Split into (X, Y) and (X, the remaining attributes).
-2. Repeat on any table that still violates.
-
-Result: **(Author, Nationality)**, **(Book title, Genre, Pages)**, **(Author, Book title)**. All three are in BCNF.
-
-### Exam method for any normalization question
-
-1. Write down the primary key and list every FD.
-2. Check 1NF: any multi-valued cells or repeating groups? Split.
-3. Check 2NF: any non-key attribute depending on part of the key? Split.
-4. Check 3NF: any non-key attribute depending on another non-key attribute? Split.
-5. Check BCNF: is every determinant a super key? If not, decompose.
-6. State each resulting table with its primary key and foreign keys. Say which anomaly each step removes. Show that a natural join recovers the original.
-
-**Can you answer this?** (a) Define the three anomalies with your own example. (b) Why is a single-key table in 1NF automatically 2NF? (c) Normalize any table from the slides without looking, then check.
-
-## Block 6 (1:40 to 1:50): Systems analysis and design
-
-This section of the deck is about the broader process around building a database system.
-
-- **Information systems analysis and design** is a structured method for creating and maintaining systems that perform business functions. The **systems analyst** works from an understanding of the organization and of how to exploit technology.
-- **System:** an interrelated set of components working together for a purpose. **Nine characteristics:** components, interrelated components, boundary, purpose, environment, interfaces, constraints, input, output.
-- **Concepts:** **decomposition** (break into subsystems), **modularity** (modules of uniform size), **coupling** (dependence between subsystems; lower is better), **cohesion** (how well a subsystem performs a single function; higher is better).
-- **Data vs information:** data is raw facts; information is data organized so humans understand it.
-- **Approaches:** **process-oriented** (focus on flow and transformation of data, data flow diagrams, but data files are tied to specific applications) vs **data-oriented** (ideal organization of data, independent of how it is used; gives application independence).
-- **Analyst skills:** analytical, technical, managerial, interpersonal.
-- **Four types of information systems:** **TPS** (automates transactions), **MIS** (turns TPS data into meaningful reports), **DSS** (supports decision makers interactively), **Expert Systems** (replicate an expert's decision-making).
-- **SDLC, 7 stages in the slides:** planning, requirements, design, development, testing, deployment, maintenance, then feedback restarts the cycle. The textbook version has four phases: **planning and selection, analysis, design (logical then physical), implementation and operation**. Phases need not be strictly sequential.
-- **Alternatives to SDLC:** **prototyping** (build a scaled-down working version; users get involved), **RAD** (uses prototyping to delay design until requirements are clear), **JAD** (users, managers and analysts work together in structured meetings over several days).
-
-**Can you answer this?** Differentiate coupling and cohesion; list the four information system types with one purpose each; list the SDLC stages in order.
-
-## Block 7 (1:50 to 2:00): Mock exam
-
-Cover the answers and write your own first.
-
-### Short questions
-
-1. Define a database and a DBMS. *(Database: shared collection of logically related data organized for access and update. DBMS: software to create, define and manipulate it, with security and consistency.)*
-2. Name five problems of file-based systems. *(Redundancy, inconsistency, isolation, data dependence, poor security, incompatible formats.)*
-3. What does the external level provide? *(User-specific views, security by hiding data, support for many users.)*
-4. DDL vs DML vs DCL vs TCL. *(Structure / data / permissions / transactions.)*
-5. Difference between candidate and primary key. *(Candidate = any minimal unique identifier; primary = the one the designer picks.)*
-6. What is a partial dependency and which normal form removes it? *(Non-key attribute depends on part of a composite key; 2NF.)*
-7. What is a transitive dependency and which form removes it? *(X → Y → Z via a non-key; 3NF.)*
-8. State the BCNF condition. *(For every non-trivial FD X → Y, X must be a super key.)*
-9. Name two disadvantages of views. *(Performance cost because the query reruns; many views cannot be updated.)*
-10. What is a surrogate key? *(System-generated, meaningless identifier hidden from users.)*
-
-### Long questions
-
-- **A.** Explain the ANSI-SPARC three-level architecture and how it achieves data independence. Include a diagram. (Cover each level, the mappings, and why changing one level leaves the others unaffected.)
-- **B.** Compare conceptual, logical and physical data models and state at which stage normalization and denormalization occur.
-- **C.** Given a table with a composite key and mixed dependencies, normalize to 3NF and test for BCNF, naming each anomaly removed.
-
-### Last-minute checklist
-
-- Can I list the 5 DBMS components, 4 SQL language families and 3 levels of ANSI-SPARC?
-- Can I state 1NF, 2NF, 3NF and BCNF in one line each and run the six-step method?
-- Can I distinguish super, candidate, primary, foreign, compound, composite and surrogate keys?
-- Can I name the three anomalies with an example?
-
-## Things to double-check in the slides
-
-The deck has a few quirks worth knowing so they do not trip you up:
-
-- Chapter 3 (DBMS) appears twice in the file; the content is identical.
-- Slide 248 shows "M1, T6" in the Module/Text table; from the data it should be **M5, T6**.
-- Slide 257 lists "Book title → Nationality" as a dependency; from the example it should be **Book title → Genre, Number of pages** (as slide 259 says).
-- The slide about IBM IMS in the 60s and 70s sits after the object-oriented section but describes the **hierarchical model**.
-- The outline lists Chapters 7 to 11 (security, database modeling, implementation, administration, application development), but **those chapters are not in this file**. If they will be examined, send me those slides and I will add them.
-
-
+Example: The library database contains Books and Loans tables linked through `Book_ID`.
+
+**C. Internal level (physical level)**
+
+This is the lowest level. It describes how data is physically stored, including files, indexes, storage blocks, and access paths.
+
+Example: The database system stores table records on disk and may use an index on `Book_ID` to improve retrieval.
+
+### Three-level architecture diagram
+
+```text
++--------------------------------------+
+|            EXTERNAL LEVEL            |
+|                                      |
+|  User View 1   User View 2   User 3  |
+|  (Librarian)  (Student)   (Admin)    |
++-------------------+------------------+
+                    |
+          External / Conceptual
+                Mapping
+                    |
+                    v
++--------------------------------------+
+|           CONCEPTUAL LEVEL           |
+|                                      |
+|  Overall logical database structure  |
+|  Entities, attributes, relationships |
+|  and constraints                     |
++-------------------+------------------+
+                    |
+          Conceptual / Internal
+                Mapping
+                    |
+                    v
++--------------------------------------+
+|             INTERNAL LEVEL           |
+|                                      |
+|  Physical files, indexes, storage,   |
+|  and access paths                    |
++--------------------------------------+
+```
+
+### 3. Is the three-level architecture necessary for a three-tier architecture?
+
+No. The three-tier application architecture and the three-level database architecture serve different purposes. They are related, but one does not require the other.
+
+A three-tier application can use a DBMS designed around the three-level architecture. However, the application can still be organized into presentation, application, and data tiers even when the database system does not expose all three schema levels explicitly.
+
+The three-level architecture is useful because it provides:
+
+1. **Data abstraction:** Users do not need to understand physical storage details.
+2. **Logical data independence:** Changes to the conceptual schema can be made with limited impact on external user views, where mappings allow.
+3. **Physical data independence:** Changes to physical storage structures can be made without changing the conceptual schema or user applications.
+4. **Multiple user views:** Different users can access appropriate views of the same database.
+5. **Security:** External views can restrict which data different users are allowed to see.
+
+**Conclusion:** Three-tier architecture organizes application components, while three-level architecture organizes database abstraction. They can be used together, but the three-level architecture is not a mandatory prerequisite for implementing a three-tier application.
+
+---
+
+# SECTION B — QUESTION FOUR
+
+## A. Identify five participants in a database environment and state one responsibility of each
+
+A database environment includes different people who contribute to the design, development, administration, and use of a database system.
+
+1. **Database Administrator (DBA):** Manages the database system, including user permissions, security, backup, recovery, and performance.
+2. **Database Designer:** Designs the database structure, including tables, attributes, relationships, keys, and constraints.
+3. **System Analyst:** Studies organizational requirements and determines what the database system should do to support business processes.
+4. **Application Programmer / Developer:** Develops applications and interfaces that interact with the database using SQL and programming languages.
+5. **End User:** Uses the database application to enter, retrieve, update, or report information needed for daily activities.
+
+Other participants may include database operators, system administrators, and data analysts.
+
+## B. Explain how Kerberos uses tickets to authenticate a user requesting access to a service. Draw a clearly labelled diagram showing the main steps. With clear illustrations, discuss roles of participants in a database environment
+
+### 1. Kerberos authentication
+
+**Kerberos** is a network authentication protocol that uses secret-key cryptography and tickets to authenticate users and services over an insecure network. It helps users prove their identity without repeatedly sending their password across the network.
+
+The main Kerberos components are:
+
+- **Client/User:** The person or computer requesting access to a network service.
+- **Authentication Server (AS):** Verifies the user's initial identity and issues a Ticket-Granting Ticket (TGT).
+- **Ticket-Granting Server (TGS):** Uses a valid TGT to issue a service ticket for a particular service.
+- **Service Server:** The server hosting the resource the user wants to access.
+- **Key Distribution Center (KDC):** The trusted Kerberos authority, which includes the AS and TGS.
+
+### 2. Main steps in Kerberos authentication
+
+1. **Initial authentication request:** The client sends an authentication request to the Authentication Server.
+2. **Ticket-Granting Ticket issuance:** After validating the request, the AS provides the client with a Ticket-Granting Ticket (TGT) and related session information. The TGT is protected so that it can be verified by the TGS.
+3. **Service-ticket request:** When the client needs a particular service, it sends the TGT and an authenticator to the TGS, requesting access to that service.
+4. **Service-ticket issuance:** The TGS validates the TGT and authenticator, then issues a service ticket for the requested service.
+5. **Service authentication:** The client presents the service ticket and an authenticator to the service server.
+6. **Access granted:** The service server validates the ticket and authenticator. If valid and authorized, it provides access to the requested service. Mutual authentication may also allow the client to verify the service server.
+
+### Kerberos authentication diagram
+
+```text
++-------------------+
+|   CLIENT / USER   |
++---------+---------+
+          |
+          | 1. Initial authentication request
+          v
++---------------------------+
+| AUTHENTICATION SERVER (AS)|
+| Part of the KDC           |
++-------------+-------------+
+              |
+              | 2. Ticket-Granting Ticket (TGT)
+              v
++-------------------+
+|   CLIENT / USER   |
++---------+---------+
+          |
+          | 3. TGT + authenticator + service request
+          v
++---------------------------+
+| TICKET-GRANTING SERVER    |
+| (TGS) — Part of the KDC   |
++-------------+-------------+
+              |
+              | 4. Service ticket
+              v
++-------------------+
+|   CLIENT / USER   |
++---------+---------+
+          |
+          | 5. Service ticket + authenticator
+          v
++---------------------------+
+|       SERVICE SERVER      |
+|   (e.g. Database Server)  |
++-------------+-------------+
+              |
+              | 6. Validate ticket;
+              |    grant authorized access
+              v
++---------------------------+
+|       SERVICE ACCESS      |
++---------------------------+
+```
+
+### Benefits of Kerberos
+
+- **Password protection:** The user's password is not repeatedly transmitted to each service.
+- **Single sign-on (SSO):** A user can access multiple trusted services using tickets after initial authentication.
+- **Mutual authentication:** The client and service can verify each other's identity.
+- **Ticket-based access:** Tickets are time-limited and help reduce repeated authentication exchanges.
+- **Centralized authentication:** The KDC provides a trusted point for issuing authentication tickets.
+
+### 3. Roles of participants in a database environment
+
+| Participant | Main role / responsibility |
+|---|---|
+| Database Administrator (DBA) | Controls database security, user accounts, backups, recovery, and performance. |
+| Database Designer | Defines the database schema, tables, relationships, keys, and constraints. |
+| System Analyst | Gathers user requirements and specifies how the database system should support the organization. |
+| Application Programmer / Developer | Builds software that accesses and manipulates database records. |
+| End User | Enters, retrieves, updates, and uses data through database applications. |
+
+**Illustration of how the participants work together:**
+
+```text
++-----------------------+
+|     ORGANIZATION      |
+| Business requirements |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|     SYSTEM ANALYST    |
+| Identifies needs      |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|   DATABASE DESIGNER   |
+| Designs database      |
++-----------+-----------+
+            |
+            v
++-----------------------+
+| APPLICATION DEVELOPER |
+| Builds application    |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|       DBA             |
+| Administers database  |
++-----------+-----------+
+            |
+            v
++-----------------------+
+|       END USERS       |
+| Use the system        |
++-----------------------+
+```
+
+The DBA also works throughout the system's lifecycle, rather than only after development. End users provide feedback that can lead to changes in requirements, design, and application functionality.
+
+## C. With clear illustrations, discuss the Kerberos and Secure Sockets Layer security process
+
+Kerberos and Secure Sockets Layer (SSL) address different security needs. Kerberos provides authentication using tickets, while SSL is the historical name for a protocol family designed to secure communication over a network. In modern systems, SSL has been superseded by **Transport Layer Security (TLS)**. The term SSL is still commonly used informally when referring to TLS certificates and HTTPS.
+
+### 1. Kerberos security process
+
+Kerberos authenticates users and services through a trusted Key Distribution Center (KDC).
+
+**Process:**
+
+1. The client requests authentication from the Authentication Server (AS).
+2. The AS verifies the client's initial credentials and issues a Ticket-Granting Ticket (TGT).
+3. The client presents the TGT to the Ticket-Granting Server (TGS) to request access to a particular service.
+4. The TGS validates the TGT and issues a service ticket.
+5. The client presents the service ticket to the target service.
+6. The service validates the ticket and authenticator and grants access if the request is valid and authorized.
+
+**Kerberos process diagram:**
+
+```text
++--------+       Authentication request       +---------+
+| Client | ---------------------------------> |   AS    |
++--------+                                    +---------+
+    ^                                             |
+    |          Ticket-Granting Ticket (TGT)        |
+    +---------------------------------------------+
+
++--------+       TGT + service request        +---------+
+| Client | ---------------------------------> |   TGS   |
++--------+                                    +---------+
+    ^                                             |
+    |              Service ticket                 |
+    +---------------------------------------------+
+
++--------+       Service ticket + authenticator +---------------+
+| Client | ------------------------------------> | Service       |
++--------+                                       | Server        |
+    |                                            +---------------+
+    |                                                   |
+    |             Authenticated / authorized             |
+    +<--------------------------------------------------+
+```
+
+**Security services provided by Kerberos:**
+
+- Authenticates users and services.
+- Supports single sign-on.
+- Uses encrypted tickets and session keys.
+- Reduces the need to transmit passwords repeatedly.
+- Can provide mutual authentication.
+
+### 2. SSL/TLS security process
+
+SSL/TLS protects data exchanged between a client and a server. It provides encryption, integrity protection, and server authentication. Modern HTTPS connections use TLS.
+
+**Process:**
+
+1. **Client hello:** The client contacts the server and proposes supported TLS versions, cryptographic algorithms, and other connection parameters.
+2. **Server hello:** The server selects compatible parameters and responds.
+3. **Server authentication:** The server provides its digital certificate. The client checks that the certificate is valid, trusted, matches the server's hostname, and has not expired.
+4. **Key establishment:** The client and server perform a key-exchange process to establish shared session keys. Modern TLS commonly uses ephemeral Diffie–Hellman key exchange.
+5. **Secure connection established:** Both sides confirm that the handshake has completed successfully.
+6. **Encrypted data transfer:** Application data is protected using symmetric authenticated encryption. Integrity and confidentiality are maintained during transmission.
+
+**SSL/TLS process diagram:**
+
+```text
++------------------+                         +------------------+
+| CLIENT / BROWSER |                         | WEB SERVER       |
++--------+---------+                         +--------+---------+
+         |                                            |
+         | 1. Client Hello                            |
+         |------------------------------------------->|
+         |                                            |
+         | 2. Server Hello + Digital Certificate     |
+         |<-------------------------------------------|
+         |                                            |
+         | 3. Validate certificate                    |
+         |                                            |
+         | 4. Key exchange / establish session keys  |
+         |<------------------------------------------>|
+         |                                            |
+         | 5. Handshake confirmation                 |
+         |<------------------------------------------>|
+         |                                            |
+         | 6. Encrypted application data             |
+         |<==========================================>|
+         |                                            |
++--------+---------+                         +--------+---------+
+| Secure Client    |                         | Secure Server    |
++------------------+                         +------------------+
+```
+
+### 3. Difference between Kerberos and SSL/TLS
+
+| Kerberos | SSL/TLS |
+|---|---|
+| Primarily provides network authentication. | Primarily secures communication between endpoints. |
+| Uses tickets issued by a trusted KDC. | Uses a handshake to authenticate the server and establish session keys. |
+| Supports single sign-on in a trusted domain. | Protects data exchanged over a connection, commonly HTTPS. |
+| Uses symmetric-key cryptography in its ticket-based authentication design. | Uses certificates and key exchange, then symmetric encryption for application data. |
+| Commonly used in enterprise networks and domain environments. | Commonly used for websites, APIs, and other network connections. |
+
+**Conclusion:** Kerberos establishes the identity of users and services through a ticket-based authentication system. TLS protects information while it travels between a client and a server. They can complement one another: Kerberos can authenticate a user, while TLS protects the network connection carrying application data.
+
+---
+
+# SECTION B — QUESTION FIVE
+
+## A. Briefly explain how a file-based system and a DBMS each store, retrieve, and update records
+
+### File-based system
+
+A file-based system stores information in separate files managed by individual applications or departments. Each application is responsible for reading, writing, and updating its own files.
+
+- **Storage:** Records are stored in files such as text files, spreadsheets, or application-specific data files.
+- **Retrieval:** An application searches or reads the relevant file to find required records.
+- **Updating:** The application modifies the file directly, replacing or changing stored information.
+
+For example, the Finance Department may keep customer information in one spreadsheet while the Sales Department maintains a separate spreadsheet containing similar information.
+
+### Database Management System (DBMS)
+
+A DBMS stores related information in a structured database and provides a central system for managing access to the records.
+
+- **Storage:** Data is stored in structured tables or other database structures managed by the DBMS.
+- **Retrieval:** Users and applications execute queries, commonly SQL statements, to retrieve required records.
+- **Updating:** Users execute controlled operations such as `INSERT`, `UPDATE`, and `DELETE` to change records.
+
+For example, both Finance and Sales can use the same customer database, subject to their assigned permissions.
+
+### Comparison
+
+| File-based system | DBMS |
+|---|---|
+| Data is stored in separate files. | Data is stored in a centrally managed database. |
+| Each application may manage its own data. | A DBMS provides shared data management. |
+| Retrieval often depends on application-specific procedures. | Data can be retrieved using queries such as SQL. |
+| Updates may need to be repeated in multiple files. | Authorized users can update shared records centrally. |
+| Greater risk of duplication and inconsistent data. | Constraints and centralized control help reduce duplication and inconsistency. |
+
+## B. Two departments need to access and update the same records. Use clearly labelled diagrams to show how the departments access data in each approach. Compare the two approaches in terms of data duplication, consistency, and access control
+
+### 1. File-based approach
+
+In a file-based system, each department may maintain its own copy of the records. The departments update their separate files independently.
+
+**Diagram:**
+
+```text
+             +----------------------+
+             |   CUSTOMER RECORDS   |
+             |    (Same subject)    |
+             +----------+-----------+
+                        |
+              +---------+---------+
+              |                   |
+              v                   v
++-----------------------+  +-----------------------+
+|     SALES DEPARTMENT  |  |   FINANCE DEPARTMENT  |
+|                       |  |                       |
+| Sales_Customer.xlsx   |  | Finance_Customer.xlsx |
+|                       |  |                       |
+| Own copy of records   |  | Own copy of records   |
++-----------------------+  +-----------------------+
+              |                   |
+              v                   v
+       Updates its file     Updates its file
+
+       Copies may become different or inconsistent.
+```
+
+**Explanation:**
+
+- Each department stores its own copy of the data.
+- When Sales updates a customer's telephone number, Finance may still have the old number.
+- Staff may need to copy or exchange files to keep information synchronized.
+- Different files may have different access permissions, but security and access control may be managed separately by each application or file system.
+
+### 2. DBMS approach
+
+In a DBMS approach, both departments access a shared database. Their permissions determine which records or operations they can use.
+
+**Diagram:**
+
+```text
++-----------------------+       +-----------------------+
+|   SALES DEPARTMENT    |       |  FINANCE DEPARTMENT   |
+|                       |       |                       |
+| Sales Application     |       | Finance Application   |
++-----------+-----------+       +-----------+-----------+
+            |                               |
+            | Read / authorized update      |
+            |                               |
+            +---------------+---------------+
+                            |
+                            v
+              +---------------------------+
+              |       SHARED DBMS         |
+              |                           |
+              |   Central Customer Table  |
+              |                           |
+              |   Access Control          |
+              |   Constraints             |
+              |   Transaction Management  |
+              +---------------------------+
+                            |
+                            v
+              +---------------------------+
+              |     CONSISTENT RECORDS    |
+              +---------------------------+
+```
+
+**Explanation:**
+
+- Both departments access the same centrally managed records.
+- Changes made by an authorized user are stored in the shared database.
+- The DBMS manages concurrent access and transactions to help prevent conflicting updates.
+- Roles and permissions can restrict what each department is allowed to view or change.
+
+### 3. Comparison of the two approaches
+
+| Aspect | File-based system | DBMS |
+|---|---|---|
+| Data duplication | High risk because departments may keep separate copies. | Reduced because departments can share centrally managed records. |
+| Data consistency | Updates may not be reflected in every file, leading to conflicting information. | Constraints and transaction management help maintain consistency. |
+| Access control | Often managed separately for individual files and applications. | Centralized user accounts, roles, and permissions can control access. |
+| Concurrent access | Simultaneous updates can be difficult to coordinate. | DBMS concurrency control manages simultaneous transactions. |
+| Data sharing | Files may need to be copied or manually exchanged. | Authorized departments can access shared data directly. |
+
+**Conclusion:** A DBMS is generally more suitable when several departments need to access and update the same records. It reduces unnecessary duplication, improves consistency, and provides centralized access control.
+
+## C. Identify three core components of a DBMS and explain how they work together to process a request. Then discuss two characteristics of an advanced database system and explain how each would benefit the organization
+
+### 1. Three core components of a DBMS
+
+Three important DBMS components are the **query processor**, **storage manager**, and **transaction manager**.
+
+#### A. Query processor
+
+The query processor receives and interprets database queries. It checks SQL syntax, validates references, determines an efficient execution plan, and coordinates execution.
+
+For example, when a user executes:
+
+```sql
+SELECT * FROM Customers
+WHERE Customer_ID = 10;
+```
+
+the query processor parses and plans the request.
+
+#### B. Storage manager
+
+The storage manager controls how data is stored, retrieved, and updated on physical storage. It manages database files, indexes, buffers, and access to stored records.
+
+For example, it locates the record for `Customer_ID = 10` and retrieves the required data.
+
+#### C. Transaction manager
+
+The transaction manager coordinates database transactions and helps maintain reliability when several users access or modify data. It supports transaction properties such as atomicity, consistency, isolation, and durability (ACID).
+
+For example, it helps ensure that an update is completed correctly or rolled back if a failure occurs before the transaction completes.
+
+### 2. How the components work together to process a request
+
+When a user submits a database request:
+
+1. The query processor receives and checks the SQL statement.
+2. The query processor determines how the request should be executed.
+3. The transaction manager coordinates the transaction and manages concurrency and recovery requirements.
+4. The storage manager accesses the necessary files, indexes, or records.
+5. The requested data is returned through the DBMS to the user or application.
+6. If the request changes data, the transaction manager coordinates a commit or rollback as appropriate.
+
+**Diagram:**
+
+```text
++---------------------------+
+|       USER / APP          |
+| Submits SQL request       |
++-------------+-------------+
+              |
+              v
++---------------------------+
+|      QUERY PROCESSOR      |
+| Parses, validates, plans  |
+| and executes the query   |
++-------------+-------------+
+              |
+              v
++---------------------------+
+|     TRANSACTION MANAGER   |
+| Coordinates transactions |
+| Concurrency and recovery |
++-------------+-------------+
+              |
+              v
++---------------------------+
+|       STORAGE MANAGER     |
+| Accesses files, indexes,  |
+| buffers and stored data   |
++-------------+-------------+
+              |
+              v
++---------------------------+
+|      DATABASE STORAGE     |
+| Tables, records, indexes  |
++-------------+-------------+
+              |
+              | Results / status
+              v
++---------------------------+
+|       USER / APP          |
+| Receives response         |
++---------------------------+
+```
+
+### 3. Two characteristics of an advanced database system and their benefits
+
+#### A. Scalability
+
+Scalability is the ability of a database system to handle increasing amounts of data, more users, and higher workloads without unacceptable loss of performance.
+
+**Benefits to the organization:**
+
+- Supports organizational growth and increasing data volumes.
+- Allows the system to serve more users.
+- Helps maintain acceptable response times as demand increases.
+- Reduces the need to replace the entire system when the organization expands.
+
+For example, an online shop can scale its database resources as the number of customers and transactions grows.
+
+#### B. High availability and fault tolerance
+
+High availability is the ability of a database system to remain accessible when failures occur. Fault tolerance is the ability to continue operating, or recover reliably, despite hardware, software, or network problems.
+
+These capabilities may be supported by replication, failover, backups, and recovery mechanisms.
+
+**Benefits to the organization:**
+
+- Reduces service interruptions.
+- Helps prevent loss of important business data.
+- Supports continuity of operations.
+- Improves reliability for staff and customers.
+
+For example, a business can use database replication and automated failover so that a standby database can take over when the primary database server becomes unavailable.
+
+**Conclusion:** The query processor, storage manager, and transaction manager work together to execute database requests reliably. Scalability and high availability help an organization support growth and maintain access to important information.
+
+---
+
+# Quick Revision Summary
+
+| Topic | Key point |
+|---|---|
+| Relational database | Stores structured data in related tables of rows and columns. |
+| Primary key | Uniquely identifies each row in a table. |
+| Foreign key | References a key in another table and establishes a relationship. |
+| SQL | Language used to define, query, and manipulate relational data. |
+| RDBMS | Software that manages relational databases and executes SQL. |
+| CRUD | Create (`INSERT`), Read (`SELECT`), Update (`UPDATE`), Delete (`DELETE`). |
+| Database architecture | Organization of database and application components. |
+| Three-tier architecture | Presentation tier, application tier, and data tier. |
+| Three-level architecture | External, conceptual, and internal levels of data abstraction. |
+| Kerberos | Ticket-based network authentication using a KDC, AS, and TGS. |
+| SSL/TLS | Protects network communication through authentication, key establishment, encryption, and integrity protection. |
+| File-based system | Separate application-managed files; greater risk of duplication and inconsistency. |
+| DBMS | Centrally managed data with query processing, access control, and transaction management. |
+| Query processor | Parses, validates, plans, and executes queries. |
+| Storage manager | Manages access to stored data and indexes. |
+| Transaction manager | Coordinates transactions, concurrency, and recovery. |
+| Scalability | Ability to handle growing data and workloads. |
+| High availability | Ability to keep services accessible despite failures. |
+
+---
+
+# Important SQL Notes
+
+1. The SQL in Question One uses common MySQL-compatible syntax.
+2. Run `CREATE DATABASE` first, then `USE School_Library`, then create the tables and insert records in the order shown.
+3. Create `Books` before `Loans`, because `Loans.Book_ID` references `Books.Book_ID`.
+4. Insert the book records before inserting the loan records, so the foreign-key references already exist.
+5. The sample loan data uses the borrower name exactly as printed in the question: `Kagabo AEric`.
+6. If your DBMS does not support `USE`, select the database through its interface or connect directly to `School_Library`.
+7. The question paper's Section B says to answer any two questions in an examination. This file includes Questions Two, Three, Four, and Five so that all are available for study.
